@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Fraud Detection System – AVL Transaction Visualizer</title>
+
+
+<style>
+body {
+  font-family: "Poppins", sans-serif;
+  background: linear-gradient(120deg, #f9fbfd, #eaf7ff);
+  margin: 0;
+  color: #222;
+}
+
+
+/* Header */
+.header {
+  background: linear-gradient(90deg, #00b4d8, #0096c7);
+  padding: 40px 0;
+  text-align: center;
+  color: #fff;
+  font-size: 1.8rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+}
+
+
+/* Container */
+.container {
+  display: flex;
+  margin: 40px;
+  flex-wrap: wrap;
+  gap: 25px;
+  justify-content: center;
+}
+
+
+/* Card sections */
+.form-section, .stats-section, .visual-section, .history-section {
+  background: #fff;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  transition: transform 0.2s ease, box-shadow 0.3s ease;
+  border: 1px solid #e6f2ff;
+}
+
+
+.form-section:hover, .stats-section:hover, .visual-section:hover, .history-section:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+}
+
+
+.form-section { width: 320px; flex: 1 1 300px; }
+.stats-section { width: 250px; flex: 1 1 220px; }
+.visual-section { flex: 2 1 500px; min-width: 320px; }
+.history-section { width: 320px; flex: 1 1 300px; }
+
+
+/* Form elements */
+label {
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: #0077b6;
+}
+
+
+input, select {
+  width: 100%;
+  padding: 10px;
+  border: 2px solid #caf0f8;
+  background: #f9f9f9;
+  color: #222;
+  border-radius: 6px;
+  margin-bottom: 14px;
+  font-size: 0.95rem;
+  transition: border-color 0.3s, background 0.3s;
+}
+
+
+input:focus, select:focus {
+  border-color: #00b4d8;
+  outline: none;
+  background: #fff;
+}
+
+
+/* Buttons */
+button {
+  background: linear-gradient(90deg, #00b4d8, #0077b6);
+  color: white;
+  padding: 10px 0;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 1rem;
+  font-weight: 600;
+  transition: transform 0.2s, background 0.3s;
+}
+
+
+button:hover {
+  background: linear-gradient(90deg, #0096c7, #023e8a);
+  transform: scale(1.05);
+}
+
+
+/* Stats cards */
+.stat {
+  background: #f0f9ff;
+  border-left: 4px solid #00b4d8;
+  padding: 10px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  color: #0077b6;
+  font-weight: 500;
+}
+
+
+/* Alerts */
+.alerts-section { margin: 30px; }
+.alert {
+  background: #ffe5ec;
+  color: #c1121f;
+  padding: 12px;
+  border-radius: 6px;
+  margin-bottom: 12px;
+  border-left: 5px solid #ff4d6d;
+  animation: fadeIn 0.5s ease;
+}
+
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+
+/* AVL Tree visualization */
+#tree-container {
+  position: relative;
+  min-height: 500px;
+  width: 100%;
+  background: radial-gradient(circle at center, #f2fbff 0%, #e8f8ff 100%);
+  overflow-x: auto;
+  border-radius: 12px;
+  border: 2px dashed #90e0ef;
+}
+
+
+/* AVL Tree nodes */
+.avl-node {
+  border: 2px solid #00b4d8;
+  border-radius: 50%;
+  padding: 14px;
+  margin: 8px;
+  text-align: center;
+  background: #f0fdff;
+  position: absolute;
+  font-family: monospace;
+  font-weight: 600;
+  color: #023e8a;
+  min-width: 100px;
+  z-index: 2;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+
+.avl-node:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 15px #00b4d8;
+}
+
+
+.fraud {
+  background: #ffe5e8;
+  border: 2px solid #c1121f;
+  color: #a0001e;
+}
+
+
+/* History section */
+#historyList {
+  max-height: 200px;
+  overflow-y: auto;
+  background: #f8f9fa;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid #e0e0e0;
+  color: #333;
+}
+
+
+/* Scrollbar styling */
+#historyList::-webkit-scrollbar {
+  width: 8px;
+}
+#historyList::-webkit-scrollbar-thumb {
+  background: #90e0ef;
+  border-radius: 4px;
+}
+
+
+/* Responsive */
+@media (max-width: 900px) {
+  .container { flex-direction: column; margin: 20px; }
+  .form-section, .stats-section, .visual-section, .history-section {
+    margin-right: 0;
+    margin-bottom: 20px;
+    width: 100%;
+  }
+  #tree-container { min-width: 100%; }
+}
+</style>
+
+
+</head>
+<body>
+
+
+<!-- ================== HEADER ================== -->
+<div class="header">
+  <h1>Fraud Detection System</h1>
+  <p>--Detection of fraud on finacial transaction--</p>
+</div>
+
+
+<!-- ================== MAIN CONTAINER ================== -->
+<div class="container">
+
+
+  <!-- ADD TRANSACTION FORM -->
+  <div class="form-section">
+    <h3>Add Transaction</h3>
+    <label>Transaction ID:</label><input type="text" id="txId" />
+    <label>Account ID:</label><input type="text" id="accountId" />
+    <label>Amount (Rs.):</label><input type="number" id="amount" />
+    <label>Timestamp:</label><input type="datetime-local" id="timestamp" />
+    <label>Transaction Type:</label>
+    <select id="type">
+      <option value="Debit">Debit</option>
+      <option value="Credit">Credit</option>
+      <option value="Refund">Refund</option>
+    </select>
+    <!-- Buttons for adding transaction or loading sample dataset -->
+    <button onclick="addTransaction()">Add Transaction</button>
+    <button onclick="loadDataset()">Load Sample Dataset</button>
+  </div>
+
+
+  <!-- AVL TREE VISUALIZATION -->
+  <div class="visual-section">
+    <h3>AVL Tree Visualization</h3>
+    <div id="tree-container"></div>
+  </div>
+
+
+  <!-- STATISTICS -->
+  <div class="stats-section">
+    <h3>Statistics</h3>
+    <div class="stat">Total Transactions: <span id="totalTx">0</span></div>
+    <div class="stat">Fraud Alerts: <span id="fraudAlerts">0</span></div>
+    <div class="stat">Tree Height: <span id="treeHeight">0</span></div>
+    <div class="stat">Active Accounts: <span id="activeAccounts">0</span></div>
+    <div class="stat">Top 5 Largest Today: <span id="topLargest"></span></div>
+  </div>
+
+
+  <!-- ACCOUNT HISTORY -->
+  <div class="history-section">
+    <h3>Transaction History</h3>
+    <label>Select Account:</label>
+    <select id="accountSelect" onchange="viewAccountHistory()"></select>
+    <div id="historyList"></div>
+  </div>
+
+
+</div>
+
+
+<!-- FRAUD ALERTS -->
+<div class="alerts-section">
+  <h3>Fraud Alerts</h3>
+  <div id="alerts"></div>
+</div>
+
+
+<script>
+/* -----------------------------------------------------------------------
+   1️. AVL TREE CLASS – bst
+   Each node stores a transaction (key = TxID)
+   Balancing keeps insertion/search O(log n)
+----------------------------------------------------------------------- */
+class AVLNode {
+  constructor(key, data){
+    this.key = key;          // Transaction ID = unique key
+    this.data = data;        // Full transaction data (object)
+    this.left = null;        // Left child node
+    this.right = null;       // Right child node
+    this.height = 1;         // Track height for balancing
+  }
+}
+
+
+class AVLTree {
+  constructor(){ this.root = null; }
+
+
+  // ---------------- Utility functions ----------------
+  getHeight(node){ return node ? node.height : 0; }                  // Command: returns node height
+  updateHeight(node){ node.height = Math.max(this.getHeight(node.left), this.getHeight(node.right)) + 1; } // Command: update height after change
+  getBalance(node){ return node ? this.getHeight(node.left) - this.getHeight(node.right) : 0; }             // Command: difference between left/right heights
+
+
+  // ---------------- Rotations for self-balancing ----------------
+  rightRotate(y){ // perform right rotation
+    const x = y.left, T2 = x.right;
+    x.right = y; y.left = T2;
+    this.updateHeight(y); this.updateHeight(x);
+    return x;
+  }
+ 
+  leftRotate(x){ // perform left rotation
+    const y = x.right, T2 = y.left;
+    y.left = x; x.right = T2;
+    this.updateHeight(x); this.updateHeight(y);
+    return y;
+  }
+
+
+  // ---------------- Insert a transaction into the tree ----------------
+  insert(key, data){
+    // Command: Insert and auto-balance
+    this.root = this._insert(this.root, key, data);
+  }
+
+
+  _insert(node, key, data){
+    // Step 1: Regular BST insertion
+    if(!node) return new AVLNode(key, data);
+    if(key < node.key) node.left = this._insert(node.left, key, data);
+    else if(key > node.key) node.right = this._insert(node.right, key, data);
+    else return node; // Command: ignore duplicates
+
+    // Step 2: Update height
+    this.updateHeight(node);
+
+    // Step 3: Check balance factor and rotate if needed
+    const balance = this.getBalance(node);
+
+    // Command: 4 balance cases
+    if(balance > 1 && key < node.left.key) return this.rightRotate(node);          // Left-Left case
+    if(balance < -1 && key > node.right.key) return this.leftRotate(node);         // Right-Right case
+    if(balance > 1 && key > node.left.key){ node.left = this.leftRotate(node.left); return this.rightRotate(node); } // Left-Right
+    if(balance < -1 && key < node.right.key){ node.right = this.rightRotate(node.right); return this.leftRotate(node); } // Right-Left
+
+
+    return node; // Balanced node returned
+  }
+
+
+  // Command: Return height of entire tree
+  getHeightTree(){ return this.getHeight(this.root); }
+
+
+  // ---------------- For visualization rendering ----------------
+  getNodesForVisualization(){
+    let res=[];
+    function helper(node,parentKey,depth,side,x,y){
+      if(!node) return;
+      res.push({key: node.key, data: node.data, parent: parentKey, depth, side, x, y});
+      if(node.left) helper(node.left, node.key, depth+1, "left", x-120/(depth+1), y+90);
+      if(node.right) helper(node.right, node.key, depth+1, "right", x+120/(depth+1), y+90);
+    }
+    helper(this.root, null, 0, "root", 490, 70);
+    return res;
+  }
+}
+
+
+/*  2️.FRAUD RULES
+----------------------------------------------------------------------- */
+let fraudRules = [
+  "High Amount","Blacklisted Account","Duplicate Transaction",
+  "Rapid Multiple Transactions","Unusual Spending Pattern",
+  "Transaction Type Anomaly","Spike After Inactivity"
+];
+
+
+/* 3️. LINKED LIST – Store transaction history per account
+----------------------------------------------------------------------- */
+class TransactionNode { constructor(tx){ this.tx = tx; this.next = null; } }
+let accountHistories = {}; // Command: Each accountId maps to its transaction linked list
+
+
+/* 4️. MAX HEAP – To quickly identify top N highest-amount transactions
+----------------------------------------------------------------------- */
+class MaxHeap {
+  constructor(){ this.data = []; }
+
+  // Command: Insert new transaction maintaining heap property
+  insert(tx){
+    this.data.push(tx);
+    let i = this.data.length-1;
+    while(i>0){
+      let p=Math.floor((i-1)/2);
+      if(this.data[i].amount <= this.data[p].amount) break;
+      [this.data[i], this.data[p]] = [this.data[p], this.data[i]];
+      i = p;
+    }
+  }
+  // Command: Get top N transactions (for display)
+  topN(n){ return this.data.slice(0,n).map(t=>`${t.accountId}: $${t.amount} (${t.reason||""})`); }
+
+  // Command: Get top N transaction IDs (for AVL highlighting)
+  topNIds(n){ return this.data.slice(0,n).map(t=>t.txId); }
+}
+let maxHeap = new MaxHeap();
+
+/* 5️. GLOBALS – Key data stores and configuration
+----------------------------------------------------------------------- */
+let transactions = [], avl = new AVLTree(), fraudAlerts = [];
+const HIGH_AMOUNT_THRESHOLD = 10000;   // Rule threshold
+const blacklistedAccounts = ["blk123","BLK999","FRAUD01","FRAUD02","SUSPECT07"];
+
+
+/* 6️. ADD TRANSACTION FUNCTION
+   Handles insertion, fraud detection, data structure updates, and UI
+----------------------------------------------------------------------- */
+function addTransaction(txData){
+  // Command: Prepare transaction object
+  const tx = txData || {
+    txId: document.getElementById("txId").value,
+    accountId: document.getElementById("accountId").value,
+    amount:Number(document.getElementById("amount").value),
+    timestamp:document.getElementById("timestamp").value,
+    type:document.getElementById("type").value
+  };
+
+  // Command: Basic validation
+  if(!tx.txId||!tx.accountId||!tx.amount||!tx.timestamp) return alert("All fields required");
+  if(transactions.some(t=>t.txId===tx.txId)) return alert("Duplicate TxID");
+
+  transactions.push(tx);
+  /* ---------------- LINKED LIST SECTION ---------------- */
+  if(!accountHistories[tx.accountId]) accountHistories[tx.accountId] = new TransactionNode(tx);
+  else{
+    let node = accountHistories[tx.accountId];
+    while(node.next) node = node.next;
+    node.next = new TransactionNode(tx);
+  }
+  /* ---------------- AVL TREE INSERTION ---------------- */
+  avl.insert(tx.txId, tx);
+
+  /* ---------------- FRAUD CHECK RULES ---------------- */
+  let reasons = [];
+  for(let i=fraudRules.length-1; i>=0; i--){
+    switch(fraudRules[i]){
+
+
+      case "High Amount":
+        if(tx.amount > HIGH_AMOUNT_THRESHOLD){
+          addAlert(`High amount Rs.${tx.amount} Account:${tx.accountId}`);
+          reasons.push("High Amount");
+        }
+        break;
+
+
+      case "Blacklisted Account":
+        if(blacklistedAccounts.includes(tx.accountId)){
+          addAlert(`Blacklisted Account ${tx.accountId}`);
+          reasons.push("Blacklisted");
+        }
+        break;
+
+
+      case "Duplicate Transaction":
+        if(transactions.some(t=>t!==tx && t.accountId===tx.accountId && t.amount===tx.amount && t.timestamp===tx.timestamp && t.type===tx.type)){
+          addAlert(`Duplicate Tx for ${tx.accountId}`);
+          reasons.push("Duplicate");
+        }
+        break;
+
+
+      case "Rapid Multiple Transactions":
+        let accTxs=[];
+        let node1=accountHistories[tx.accountId];
+        while(node1){ accTxs.push(node1.tx); node1=node1.next; }
+        const recent10Min = accTxs.filter(t => new Date(tx.timestamp) - new Date(t.timestamp) <= 10*60*1000);
+        if(recent10Min.length >= 4){
+          addAlert(`Rapid Multiple Tx for ${tx.accountId}`);
+          reasons.push("Rapid Tx");
+        }
+        break;
+
+
+      case "Unusual Spending Pattern":
+        let amounts=[]; let node2=accountHistories[tx.accountId];
+        while(node2){ if(node2.tx.txId !== tx.txId) amounts.push(node2.tx.amount); node2=node2.next; }
+        if(amounts.length >=3){
+          const avg = amounts.reduce((a,b)=>a+b,0)/amounts.length;
+          const std = Math.sqrt(amounts.reduce((a,b)=>a+Math.pow(b-avg,2),0)/amounts.length);
+          if(std>0 && Math.abs(tx.amount-avg)>2*std){
+            addAlert(`Unusual Spending Pattern for ${tx.accountId}`);
+            reasons.push("Unusual Spending");
+          }
+        }
+        break;
+
+
+      case "Transaction Type Anomaly":
+        let types=[]; let node3=accountHistories[tx.accountId];
+        while(node3){ if(!types.includes(node3.tx.type)) types.push(node3.tx.type); node3=node3.next; }
+        if(types.length>=3 && !types.includes(tx.type)){
+          addAlert(`Transaction Type Anomaly for ${tx.accountId}`);
+          reasons.push("Type Anomaly");
+        }
+        break;
+
+
+      case "Spike After Inactivity":
+        let prevTx=null; let node4=accountHistories[tx.accountId];
+        while(node4){ if(node4.tx.txId !== tx.txId) prevTx=node4.tx; node4=node4.next; }
+        if(prevTx && (new Date(tx.timestamp)-new Date(prevTx.timestamp) > 24*60*60*1000) && tx.amount>HIGH_AMOUNT_THRESHOLD){
+          addAlert(`Spike After Inactivity for ${tx.accountId}`);
+          reasons.push("Inactivity Spike");
+        }
+        break;
+    }
+  }
+
+
+  // Command: Attach fraud reason + insert into MaxHeap
+  if(reasons.length>0) tx.reason = reasons.join(",");
+  maxHeap.insert(tx);
+
+
+  /* ---------------- UPDATE STATS & UI ---------------- */
+  document.getElementById("totalTx").textContent = transactions.length;
+  document.getElementById("activeAccounts").textContent = Object.keys(accountHistories).length;
+  document.getElementById("treeHeight").textContent = avl.getHeightTree();
+  document.getElementById("fraudAlerts").textContent = fraudAlerts.length;
+  document.getElementById("topLargest").textContent = maxHeap.topN(5).join(", ");
+  updateAccountDropdown();
+  renderAVLTree();
+
+
+  // Command: Reset form
+  if(!txData){
+    document.getElementById("txId").value = "";
+    document.getElementById("accountId").value = "";
+    document.getElementById("amount").value = "";
+    document.getElementById("timestamp").value = "";
+    document.getElementById("type").value = "Debit";
+  }
+}
+
+
+/*7️.AVL TREE VISUALIZATION
+----------------------------------------------------------------------- */
+function addAlert(msg){
+  fraudAlerts.push(msg);
+  document.getElementById("alerts").innerHTML += `<div class="alert">${msg}</div>`;
+}
+
+function renderAVLTree(){
+  const container = document.getElementById("tree-container"); container.innerHTML = "";
+  if(!avl.root){ container.innerHTML="<em>Add transactions to visualize the AVL tree</em>"; return; }
+
+  const nodes = avl.getNodesForVisualization();
+  const top5Ids = maxHeap.topNIds(5);
+
+  // Command: Scale layout according to container width
+  const containerWidth = container.offsetWidth;
+  const minX = Math.min(...nodes.map(n=>n.x));
+  const maxX = Math.max(...nodes.map(n=>n.x));
+  const scale = (containerWidth-20)/(maxX-minX);
+
+  // Command: Render each AVL node visually
+  nodes.forEach((node)=>{
+    const div = document.createElement("div");
+    div.className = "avl-node";
+    const scaledX = (node.x - minX) * scale + 10;
+    div.style.left = scaledX + "px";
+    div.style.top = node.y + "px";
+    div.innerHTML = `<b>ID:</b>${node.key}<br/><b>Acc:</b>${node.data.accountId}<br/><b>$${node.data.amount}</b><br/><b>${node.data.type}</b>`;
+    if(node.data.reason) div.classList.add("fraud");
+    if(top5Ids.includes(node.key)){
+      div.style.borderColor = "#FF9900";
+      div.style.backgroundColor = "#FFE6CC";
+      div.style.fontWeight = "bold";
+    }
+    container.appendChild(div);
+  });
+}
+
+/* 8️.ACCOUNT HISTORY – Traverse linked list per account
+----------------------------------------------------------------------- */
+function updateAccountDropdown(){
+  const sel=document.getElementById("accountSelect");
+  sel.innerHTML="";
+  Object.keys(accountHistories).forEach(acc=>{
+    const opt=document.createElement("option");
+    opt.value=acc;
+    opt.text=acc;
+    sel.appendChild(opt);
+  });
+}
+
+function viewAccountHistory(){
+  const acc=document.getElementById("accountSelect").value;
+  const div=document.getElementById("historyList");
+  div.innerHTML="";
+  let node=accountHistories[acc];
+  while(node){
+    div.innerHTML += `TxID:${node.tx.txId}, $${node.tx.amount}, ${node.tx.type}, ${node.tx.timestamp}<br/>`;
+    node=node.next;
+  }
+}
+
+
+/*9️. SAMPLE DATASET LOADER – Quick demo setup
+----------------------------------------------------------------------- */
+function loadDataset(){
+  const sampleTx=[
+    { txId: "TX001", accountId: "A100", amount: 15000, timestamp: "2025-10-09T09:00", type: "Debit" },
+    { txId: "TX002", accountId: "BLK999", amount: 2000, timestamp: "2025-10-09T09:05", type: "Credit" },
+    { txId: "TX003", accountId: "A101", amount: 500, timestamp: "2025-10-09T10:00", type: "Debit" },
+    { txId: "TX004", accountId: "A100", amount: 3000, timestamp: "2025-10-09T10:15", type: "Refund" },
+    { txId: "TX005", accountId: "A102", amount: 8000, timestamp: "2025-10-09T11:00", type: "Debit" },
+    { txId: "TX006", accountId: "A100", amount: 20000, timestamp: "2025-10-10T09:00", type: "Debit" },
+    { txId: "TX107", accountId: "A200", amount: 1200, timestamp: "2025-10-10T09:00", type: "Debit" },
+    { txId: "TX108", accountId: "A200", amount: 2500, timestamp: "2025-10-10T09:03", type: "Credit" },
+    { txId: "TX109", accountId: "A200", amount: 3100, timestamp: "2025-10-10T09:06", type: "Debit" },
+    { txId: "TX110", accountId: "A200", amount: 500,  timestamp: "2025-10-10T09:09", type: "Debit" },
+  ];
+  sampleTx.forEach(tx => addTransaction(tx));
+}
+</script>
+
+</body>
+</html>
